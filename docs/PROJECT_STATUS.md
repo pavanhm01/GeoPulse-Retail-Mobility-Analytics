@@ -95,4 +95,4 @@ The initial data generation, preprocessing, and Snowflake data pipeline have bee
 
 ---
 
-**Note:** All GPS mobility data used in this project is synthetically generated for analytical purposes. It does not represent actual customer tracking.
+**Note:** All GPS mobility data used in this project is synthetically generated for analytical purposes. It does not represent actual customer tracking.cls
