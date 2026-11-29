@@ -159,6 +159,55 @@ Development in progress.
 🚧 Development in progress.
 
 
+
+
+## Week 2 Progress
+
+### Day 1 – PySpark Setup and Spatial Distance Analysis ✅
+
+**Completed:**
+- Installed and configured Java JDK 21.
+- Installed and verified PySpark.
+- Installed Apache Sedona and Shapely.
+- Created a Spark session and tested DataFrame processing.
+- Loaded 336,000 cleaned GPS records using PySpark.
+- Prepared geographical point geometries for 20 retail stores.
+- Implemented the Haversine formula to calculate distances in metres.
+- Compared GPS events against all 20 retail stores.
+- Identified the nearest store for each GPS event.
+- Exported the results to CSV format.
+
+**Validation Results:**
+
+| Metric | Result |
+|---|---:|
+| GPS records processed | 336,000 |
+| Retail stores | 20 |
+| Distance comparisons | 6,720,000 |
+| Nearest-store records | 336,000 |
+| Output columns | 7 |
+
+**Technologies Used:** Python, PySpark, Apache Sedona, Shapely, Pandas.
+
+**Output:** `data/processed/customer_nearest_stores.csv`
+
+**Note:** Nearest-store identification does not necessarily indicate an actual store visit. Store visit detection will be handled in subsequent analysis.
+
+### Upcoming Work – Week 2
+
+- Day 2: Spatial data processing using Apache Sedona.
+- Day 3: Spatial joins.
+- Day 4: Retail catchment area analysis.
+- Day 5: Customer footfall analysis and verification.
+
+**Status:** Week 1 Completed | Week 2 Day 1 Completed
+
+
+
+
+
+
+
 ############## Week 1 – Project Progress###################
 
 Successfully completed the initial data pipeline for GeoPulse.
