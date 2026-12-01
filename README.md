@@ -202,7 +202,39 @@ Development in progress.
 
 **Status:** Week 1 Completed | Week 2 Day 1 Completed
 
+### Day 2 – Spatial Data Processing and Geometry Validation ✅
 
+**Completed Tasks:**
+
+- Integrated Apache Sedona 1.9.1 with PySpark 4.1.1.
+- Configured the Spark environment with Java JDK 21.
+- Executed spatial SQL functions using Apache Sedona.
+- Converted GPS latitude and longitude coordinates into spatial geometries.
+- Assigned WGS84 coordinate reference system (EPSG:4326).
+- Processed 336,000 GPS mobility records.
+- Generated Well-Known Text (WKT) representations.
+- Validated spatial geometries using Sedona functions.
+- Corrected and verified the SRID.
+
+**Validation Results:**
+
+| Metric | Result |
+|---|---:|
+| GPS records processed | 336,000 |
+| Valid geometries | 336,000 |
+| Invalid geometries | 0 |
+| Geometry type | ST_Point |
+| Coordinate reference system | EPSG:4326 |
+| Missing values in output CSV | 0 |
+
+**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Shapely, Pandas, Java 21.
+
+**Output Files:**
+- `data/processed/gps_with_geometry.csv`
+- `src/spatial_analysis/process_spatial_data.py`
+- `src/spatial_analysis/validate_spatial_data.py`
+
+**Status:** Week 2 Day 2 Completed
 
 
 
