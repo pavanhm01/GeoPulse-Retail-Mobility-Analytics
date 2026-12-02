@@ -237,6 +237,55 @@ Development in progress.
 **Status:** Week 2 Day 2 Completed
 
 
+### Day 3 – Spatial Joins and Store Proximity Analysis ✅
+
+**Completed Tasks:**
+
+- Implemented spatial joins using Apache Sedona.
+- Loaded 336,000 customer GPS spatial records.
+- Loaded geometries for 20 retail stores.
+- Transformed coordinates from EPSG:4326 to EPSG:32643 (UTM Zone 43N).
+- Applied a 500-metre spatial search radius around retail stores.
+- Matched customer GPS points with nearby retail stores.
+- Calculated customer-to-store distances in metres.
+- Generated store-level customer proximity statistics.
+- Validated spatial join results and exported CSV files.
+
+**Validation Results:**
+
+| Metric | Result |
+|---|---:|
+| GPS records loaded | 336,000 |
+| Retail stores loaded | 20 |
+| Matching GPS-store pairs | 223,334 |
+| Unique GPS events matched | 156,592 |
+| Unique customers | 1,000 |
+| Unique stores represented | 20 |
+| Missing values | 0 |
+| Records beyond 500 metres | 0 |
+
+**Key Findings:**
+
+- Retail Store 4 recorded the highest number of GPS matches (15,042).
+- Retail Store 18 and Retail Store 8 each had 404 unique customers.
+- Retail Store 16 had the lowest average customer distance (228.91 metres).
+
+**Output Files:**
+- `src/spatial_analysis/perform_spatial_join.py`
+- `data/processed/customer_store_spatial_join.csv`
+- `data/processed/store_spatial_summary.csv`
+
+**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Pandas, Java 21.
+
+**Note:** GPS-store matches indicate proximity within 500 metres, not confirmed physical store visits.
+
+**Status:** Week 2 Day 3 Completed
+
+
+
+
+
+
 
 
 
