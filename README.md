@@ -284,6 +284,57 @@ Development in progress.
 
 
 
+### Day 4 – Retail Catchment Area Analysis ✅
+
+**Completed Tasks:**
+
+- Implemented retail catchment area analysis using Apache Sedona.
+- Created 250-metre primary catchment buffers around 20 retail stores.
+- Created 500-metre secondary catchment buffers around 20 retail stores.
+- Transformed geographical coordinates from EPSG:4326 to EPSG:32643 (UTM Zone 43N).
+- Identified GPS points falling inside retail store catchment areas.
+- Calculated customer-to-store distances in metres.
+- Analysed customer proximity across both catchment zones.
+- Generated store-level catchment statistics.
+- Validated the output datasets.
+
+**Validation Results:**
+
+| Metric | Result |
+|---|---:|
+| GPS records processed | 336,000 |
+| Retail stores analysed | 20 |
+| Primary catchment radius | 250 metres |
+| Secondary catchment radius | 500 metres |
+| Primary catchment matches | 89,878 |
+| Secondary catchment matches | 222,543 |
+| Total matching pairs | 312,421 |
+| Store-level summary records | 40 |
+| Missing values | 0 |
+
+**Key Findings:**
+
+- Retail Store 17 recorded the highest primary catchment matches (7,019).
+- Retail Store 19 had the highest number of unique customers in the primary catchment (346).
+- Retail Store 4 recorded the highest secondary catchment matches (15,020).
+- Retail Store 18 and Retail Store 8 each had 404 unique customers in the secondary catchment.
+
+**Output Files:**
+- `src/spatial_analysis/analyze_retail_catchments.py`
+- `data/processed/retail_catchment_details.csv`
+- `data/processed/retail_catchment_summary.csv`
+
+**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Pandas, Java 21.
+
+**Note:** Catchment results represent simulated GPS proximity within defined buffer distances. They do not confirm actual physical store visits.
+
+**Status:** Week 2 Day 4 Completed
+
+
+
+
+
+
 
 
 
