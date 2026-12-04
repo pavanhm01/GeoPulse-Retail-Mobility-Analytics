@@ -332,7 +332,66 @@ Development in progress.
 
 
 
+## Week 2 – Day 5: Customer Footfall Analysis
 
+### Objective
+Estimate potential customer visits and dwell time near retail stores using GPS mobility observations and Apache Sedona spatial analysis.
+
+### Methodology
+1. Loaded GPS-store spatial join records.
+2. Selected the nearest store for each GPS event.
+3. Applied a 50-metre proximity threshold.
+4. Grouped consecutive observations using customer ID, store ID and 15-minute time intervals.
+5. Identified potential visits using at least two consecutive observations.
+6. Estimated observed dwell time using the number of consecutive observations.
+7. Classified visits into normal-duration (15–120 minutes) and extended-duration (more than 120 minutes) categories.
+8. Generated store-level, hourly and daily footfall summaries.
+
+### Results
+
+| Metric | Result |
+|---|---:|
+| Spatial join records | 223,334 |
+| Unique GPS events | 156,592 |
+| Observations within 50 metres | 43,507 |
+| Potential visits | 7,080 |
+| Unique customers | 1,000 |
+| Unique stores | 20 |
+| Average observed dwell time | 76.84 minutes |
+| Normal-duration visits | 7,015 |
+| Extended-duration visits | 65 |
+
+### Key Findings
+- STORE_019 recorded the highest number of potential visits (602).
+- 11 AM was the busiest potential visit starting hour, with 3,073 visits.
+- 27 November recorded the highest daily potential footfall, with 1,016 visits.
+- 65 potential visits exceeded 120 minutes and were retained for further review.
+
+### Validation
+
+| Output file | Records | Missing values |
+|---|---:|---:|
+| customer_potential_visits.csv | 7,080 | 0 |
+| store_footfall_summary.csv | 20 | 0 |
+| hourly_footfall_summary.csv | 11 | 0 |
+| daily_footfall_summary.csv | 7 | 0 |
+
+All four output files were generated successfully and passed the missing-value validation.
+
+### Output Files
+- `data/processed/customer_potential_visits.csv`
+- `data/processed/store_footfall_summary.csv`
+- `data/processed/hourly_footfall_summary.csv`
+- `data/processed/daily_footfall_summary.csv`
+
+### Limitations
+- GPS proximity does not confirm an actual physical store visit.
+- The 50-metre threshold is an analytical assumption.
+- Dwell time is estimated from 15-minute GPS observations.
+- Extended-duration observations may reflect limitations in synthetic movement data.
+
+### Conclusion
+Customer footfall analysis successfully generated potential visit records and store-level, hourly and daily summaries for 1,000 simulated customers across 20 retail stores.
 
 
 
