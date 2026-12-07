@@ -1,426 +1,383 @@
-# GeoPulse: Hyper-Local Retail Mobility Analytics
+GeoPulse: Hyper-Local Retail Mobility Analytics
+GeoPulse is a data analytics prototype that uses synthetic GPS mobility data to study hyper-local retail movement patterns. It demonstrates a workflow for generating and preparing location data, storing geographic records in Snowflake, performing spatial analysis with PySpark and Apache Sedona, and producing store-level hourly visitor summaries with dbt.
 
-## Project Overview
-GeoPulse is a data analytics project designed to analyze hyper-local retail mobility patterns using anonymized and synthetic GPS movement data.
+The project explores how location-based analytics can help understand retail proximity, potential footfall, dwell-time patterns and store catchment areas.
+Data and interpretation notice: The customer mobility and store datasets in this repository are synthetic. Proximity matches and inferred potential visits are analytical estimates; they do not confirm that a person entered a store or made a purchase. Results are prototype outputs, not real-world retail measurements.
 
-The project aims to understand customer movement, estimate store footfall, identify retail catchment areas, and generate insights that support better retail location and business decisions.
+Table of Contents
+- Project Objectives
+- Implemented Features
+- Technology Stack
+- Dataset Overview
+- System Workflow
+- Repository Structure
+- Implementation Results
+- Environment and Setup
+- Running the Project
+- dbt Models and Tests
+- Documentation
+- Limitations
+- Future Enhancements
+- Project Status
+- Acknowledgement
+Project Objectives
+- Generate synthetic GPS mobility data for simulated customers.
+- Clean, preprocess and validate location records.
+- Store GPS and retail-store data in Snowflake.
+- Create and validate geographic point geometries.
+- Analyze GPS proximity to retail stores.
+- Generate 250-metre and 500-metre retail catchment summaries.
+- Estimate potential customer visits and dwell time.
+- Aggregate store-level visitor counts by date and hour.
+- Test the local spatial-processing workflow with larger synthetic datasets.
+- Maintain reproducible source code and technical documentation.
+Implemented Features
+1. Synthetic GPS Data Generation
+- Generated mobility observations for 1,000 simulated customers.
+- Generated 20 simulated retail stores.
+- Covered a seven-day observation period.
+- Generated 336,000 GPS observations at 15-minute intervals.
+- Exported GPS and store datasets as CSV files.
+2. Data Cleaning and Validation
+- Parsed and standardized timestamps.
+- Checked required fields and coordinate ranges.
+- Checked duplicate event identifiers and missing values.
+- Produced a cleaned GPS dataset for downstream processing.
+3. Snowflake Data Storage
+- Created the GEOPULSE_DB database and RETAIL_ANALYTICS schema.
+- Loaded GPS observations into GPS_MOBILITY.
+- Loaded store information into RETAIL_STORES.
+- Added a native Snowflake GEOGRAPHY point for each GPS observation using ST_MAKEPOINT(LONGITUDE, LATITUDE).
+- Verified uploaded row counts and geographic values.
+4. Spatial Processing with PySpark and Apache Sedona
+- Created point geometries from GPS coordinates.
+- Assigned geographic reference system EPSG:4326.
+- Validated point geometries.
+- Used EPSG:32643 (UTM Zone 43N) for metre-based spatial distance analysis.
+- Matched GPS observations with nearby retail stores using a 500-metre proximity threshold.
+5. Retail Catchment Analysis
+- Generated 250-metre and 500-metre store catchment buffers.
+- Calculated GPS-to-store matching summaries for each radius.
+- Exported detailed and store-level catchment results.
+6. Potential Customer Footfall Analysis
+- Applied a 50-metre nearest-store proximity threshold.
+- Grouped consecutive observations for the same customer and store.
+- Required at least two consecutive 15-minute observations to infer a potential visit.
+- Estimated dwell time from the number of consecutive observations.
+- Generated store-level, hourly and daily summaries.
+7. Snowflake Transformations with dbt
+- Configured Snowflake source tables in dbt.
+- Created GPS and retail-store staging models.
+- Built a store-hour visitor mart using a 500-metre geographic distance condition.
+- Added data-quality tests for key fields.
+8. Local Scalability Benchmark
+- Tested the Spark/Sedona workflow using synthetic planar point data.
+- Completed a benchmark run with one million GPS records in local Spark execution mode.
+- Saved benchmark results in reports/scalability/benchmark_results.csv.
+Technology Stack
+Area	Technologies
+Programming	Python
+Data preparation	Pandas, NumPy
+Cloud data warehouse	Snowflake
+Distributed processing framework	Apache Spark / PySpark
+Spatial analytics	Apache Sedona
+Geometry support	Shapely
+Data transformation and testing	dbt Core, dbt-snowflake
+Development environment	Visual Studio Code
+Version control	Git, GitHub
 
-## Objectives
-- Generate and analyze synthetic GPS mobility data.
-- Clean, preprocess, and validate location records.
-- Analyze spatial movement patterns and retail catchment areas.
-- Estimate hourly footfall around retail locations.
-- Identify store cannibalization opportunities and risks.
-- Build interactive dashboards and visualizations.
-- Automate data processing and reporting workflows.
 
-## Planned Technologies
-- Python
-- Pandas and PySpark
-- Apache Sedona
-- Snowflake
-- dbt
-- React
-- Kepler.gl
-- Apache Airflow
+Tested environment versions
+Component	Version
+Python for Spark workers	3.11.8
+PySpark / Apache Spark	4.1.1
+Apache Sedona	1.9.1
+Java	JDK 21.0.13
+Shapely	2.2.0
+dbt Core	1.12.8
+dbt-snowflake	1.12.6
 
-*Technology integration will be implemented and validated during project development.*
 
-## Project Structure
-```text
+The Spark worker process was configured to use a separate Python 3.11 virtual environment in the development setup.
+Dataset Overview
+GPS Mobility Dataset
+Column	Description
+event_id	Unique GPS observation identifier
+customer_id	Simulated customer identifier
+timestamp	GPS observation timestamp
+latitude	Latitude coordinate
+longitude	Longitude coordinate
+accuracy_m	Simulated GPS accuracy in metres
+LOCATION	Snowflake GEOGRAPHY point created from longitude and latitude
+
+
+Retail Store Dataset
+Column	Description
+store_id	Unique store identifier
+store_name	Store name
+store_category	Retail category
+latitude	Store latitude
+longitude	Store longitude
+
+
+Dataset Size
+Parameter	Value
+Simulated customers	1,000
+Retail stores	20
+Observation period	7 days
+Sampling interval	15 minutes
+GPS observations	336,000
+
+
+System Workflow
+Synthetic GPS and Store Data
+             |
+             v
+     Python Data Generation
+             |
+             v
+   Cleaning and Validation
+             |
+       +-----+----------------------+
+       |                            |
+       v                            v
+ Snowflake Loading           PySpark / Sedona
+       |                            |
+       v                            v
+ GPS_MOBILITY +             Point Geometry Creation
+ RETAIL_STORES                       |
+       |                            v
+       |                     Geometry Validation
+       |                            |
+       |                            v
+       |                     Project to UTM 43N
+       |                            |
+       |                +-----------+-----------+
+       |                |           |           |
+       |                v           v           v
+       |            Proximity   Catchment   Potential Visit
+       |              Join      Analysis      Analysis
+       |                |           |           |
+       |                +-----------+-----------+
+       |                            |
+       |                      CSV Analysis Outputs
+       |
+       v
+    dbt Sources
+       |
+       v
+   Staging Models
+       |
+       v
+ Store-Hour Visitor Mart
+       |
+       v
+ Snowflake Analytics Views
+Repository Structure
 GeoPulse-Retail-Mobility-Analytics/
+│
 ├── data/
-│   ├── raw/
-│   └── processed/
-├── notebooks/
+│   ├── raw/                         # Generated raw datasets (local)
+│   └── processed/                   # Cleaned and analysis outputs (local)
+│
+├── docs/
+│   ├── WEEK_1_REPORT.md
+│   ├── WEEK_2_REPORT.md
+│   ├── SYSTEM_ARCHITECTURE.md
+│   ├── DATA_DICTIONARY.md
+│   └── RESULTS_AND_ANALYSIS.md
+│
+├── geopulse_dbt/
+│   ├── models/
+│   │   ├── staging/
+│   │   │   ├── sources.yml
+│   │   │   ├── schema.yml
+│   │   │   ├── stg_gps_mobility.sql
+│   │   │   └── stg_retail_stores.sql
+│   │   └── marts/
+│   │       └── store_hourly_visitors.sql
+│   └── dbt_project.yml
+│
+├── reports/
+│   └── scalability/
+│       └── benchmark_results.csv
+│
 ├── src/
 │   ├── data_generation/
+│   │   └── generate_gps_data.py
 │   ├── preprocessing/
+│   │   └── clean_gps_data.py
+│   ├── database/
+│   │   └── load_data_to_snowflake.py
 │   └── spatial_analysis/
-├── snowflake/
-│   └── sql/
-├── dbt_project/
-├── dashboard/
-│   ├── frontend/
-│   └── components/
-├── airflow/
-│   └── dags/
-├── reports/
-└── documentation/
-```
-
-## Project Deliverables
-- Source code
-- Cleaned and processed datasets
-- Data analysis and visualizations
-- Interactive dashboard
-- Project documentation
-- Final project report and presentation
-
-## Data Privacy
-This project uses synthetic and anonymized mobility data. It does not require tracking real individuals.
-
-## Project Status
-🚧 Initial setup and development in progress.
-## Development Progress
-
-## Development Progress
-
-### Day 1 – Synthetic GPS Data Generation ✅
-
-**Completed:**
-- Created a Python-based GPS data generator.
-- Generated 1,000 synthetic customers.
-- Generated 20 synthetic retail stores.
-- Simulated 7 days of GPS records.
-- Generated 336,000 GPS records.
-- Exported GPS mobility and retail store datasets into CSV format.
-- Verified dataset structure and missing values.
-
-### Day 2 – Realistic GPS Movement Simulation ✅
-
-**Completed:**
-- Improved the GPS data generator to simulate customer journeys.
-- Generated customer starting locations.
-- Simulated travel towards nearby retail stores.
-- Added store visit and dwell periods.
-- Simulated return journeys towards customer starting locations.
-- Added small GPS coordinate variations.
-- Verified customer movement using Pandas.
-
-**Validation Results:**
-
-| Validation | Result |
-|---|---:|
-| Total customers | 1,000 |
-| Total stores | 20 |
-| Total GPS records | 336,000 |
-| Records per customer | 336 |
-| GPS columns | 6 |
-| Unique positions for sample customer | 336 |
-
-**Technologies Used:** Python, Pandas, Random.
-
-**Note:** All customer movement and location data are synthetically generated.
-### Day 3 – GPS Data Cleaning and Validation ✅
-
-**Completed:**
-- Created a Python preprocessing script using Pandas.
-- Loaded the raw GPS mobility dataset.
-- Checked and handled missing values.
-- Removed duplicate event IDs.
-- Converted timestamps into datetime format.
-- Validated latitude and longitude ranges.
-- Applied a GPS accuracy threshold of 0–100 metres.
-- Generated the cleaned GPS mobility dataset.
-- Saved the processed dataset in `data/processed/`.
-
-**Validation Results:**
-
-| Validation | Result |
-|---|---:|
-| Original records | 336,000 |
-| Cleaned records | 336,000 |
-| Missing values | 0 |
-| Duplicate event IDs | 0 |
-| Invalid timestamps | 0 |
-| Invalid coordinates | 0 |
-| Records removed | 0 |
-
-**Technologies Used:** Python, Pandas.
-
-**Output:** `data/processed/cleaned_gps_mobility.csv`
-
-### Overall Project Status
-
-Development in progress.
-### Overall Project Status
-## Week 1 Progress
-
-### Day 4 – Snowflake Database Setup
-- Created the `GEOPULSE_DB` database and `RETAIL_ANALYTICS` schema.
-- Created `GPS_MOBILITY` and `RETAIL_STORES` tables.
-- Configured Python connectivity using the Snowflake Connector and browser-based OAuth.
-- Created database connection and data-loading scripts.
-
-### Day 5 – Data Loading and Verification
-- Uploaded 336,000 cleaned GPS mobility records to Snowflake.
-- Uploaded 20 retail store records.
-- Verified both table record counts successfully.
-- Used chunked data loading with `write_pandas`.
-
-### Week 1 Summary
-- Generated synthetic GPS data for 1,000 customers across 7 days.
-- Simulated customer movement, store visits, dwell periods, and return journeys.
-- Cleaned and validated 336,000 GPS records.
-- Loaded and verified all records in Snowflake.
-
-**Note:** All GPS movement data is synthetic and created for this project. It does not represent real customer tracking.
-🚧 Development in progress.
-
-
-
-
-## Week 2 Progress
-
-### Day 1 – PySpark Setup and Spatial Distance Analysis ✅
-
-**Completed:**
-- Installed and configured Java JDK 21.
-- Installed and verified PySpark.
-- Installed Apache Sedona and Shapely.
-- Created a Spark session and tested DataFrame processing.
-- Loaded 336,000 cleaned GPS records using PySpark.
-- Prepared geographical point geometries for 20 retail stores.
-- Implemented the Haversine formula to calculate distances in metres.
-- Compared GPS events against all 20 retail stores.
-- Identified the nearest store for each GPS event.
-- Exported the results to CSV format.
-
-**Validation Results:**
-
-| Metric | Result |
-|---|---:|
-| GPS records processed | 336,000 |
-| Retail stores | 20 |
-| Distance comparisons | 6,720,000 |
-| Nearest-store records | 336,000 |
-| Output columns | 7 |
-
-**Technologies Used:** Python, PySpark, Apache Sedona, Shapely, Pandas.
-
-**Output:** `data/processed/customer_nearest_stores.csv`
-
-**Note:** Nearest-store identification does not necessarily indicate an actual store visit. Store visit detection will be handled in subsequent analysis.
-
-### Upcoming Work – Week 2
-
-- Day 2: Spatial data processing using Apache Sedona.
-- Day 3: Spatial joins.
-- Day 4: Retail catchment area analysis.
-- Day 5: Customer footfall analysis and verification.
-
-**Status:** Week 1 Completed | Week 2 Day 1 Completed
-
-### Day 2 – Spatial Data Processing and Geometry Validation ✅
-
-**Completed Tasks:**
-
-- Integrated Apache Sedona 1.9.1 with PySpark 4.1.1.
-- Configured the Spark environment with Java JDK 21.
-- Executed spatial SQL functions using Apache Sedona.
-- Converted GPS latitude and longitude coordinates into spatial geometries.
-- Assigned WGS84 coordinate reference system (EPSG:4326).
-- Processed 336,000 GPS mobility records.
-- Generated Well-Known Text (WKT) representations.
-- Validated spatial geometries using Sedona functions.
-- Corrected and verified the SRID.
-
-**Validation Results:**
-
-| Metric | Result |
-|---|---:|
-| GPS records processed | 336,000 |
-| Valid geometries | 336,000 |
-| Invalid geometries | 0 |
-| Geometry type | ST_Point |
-| Coordinate reference system | EPSG:4326 |
-| Missing values in output CSV | 0 |
-
-**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Shapely, Pandas, Java 21.
-
-**Output Files:**
-- `data/processed/gps_with_geometry.csv`
-- `src/spatial_analysis/process_spatial_data.py`
-- `src/spatial_analysis/validate_spatial_data.py`
-
-**Status:** Week 2 Day 2 Completed
-
-
-### Day 3 – Spatial Joins and Store Proximity Analysis ✅
-
-**Completed Tasks:**
-
-- Implemented spatial joins using Apache Sedona.
-- Loaded 336,000 customer GPS spatial records.
-- Loaded geometries for 20 retail stores.
-- Transformed coordinates from EPSG:4326 to EPSG:32643 (UTM Zone 43N).
-- Applied a 500-metre spatial search radius around retail stores.
-- Matched customer GPS points with nearby retail stores.
-- Calculated customer-to-store distances in metres.
-- Generated store-level customer proximity statistics.
-- Validated spatial join results and exported CSV files.
-
-**Validation Results:**
-
-| Metric | Result |
-|---|---:|
-| GPS records loaded | 336,000 |
-| Retail stores loaded | 20 |
-| Matching GPS-store pairs | 223,334 |
-| Unique GPS events matched | 156,592 |
-| Unique customers | 1,000 |
-| Unique stores represented | 20 |
-| Missing values | 0 |
-| Records beyond 500 metres | 0 |
-
-**Key Findings:**
-
-- Retail Store 4 recorded the highest number of GPS matches (15,042).
-- Retail Store 18 and Retail Store 8 each had 404 unique customers.
-- Retail Store 16 had the lowest average customer distance (228.91 metres).
-
-**Output Files:**
-- `src/spatial_analysis/perform_spatial_join.py`
-- `data/processed/customer_store_spatial_join.csv`
-- `data/processed/store_spatial_summary.csv`
-
-**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Pandas, Java 21.
-
-**Note:** GPS-store matches indicate proximity within 500 metres, not confirmed physical store visits.
-
-**Status:** Week 2 Day 3 Completed
-
-
-
-
-### Day 4 – Retail Catchment Area Analysis ✅
-
-**Completed Tasks:**
-
-- Implemented retail catchment area analysis using Apache Sedona.
-- Created 250-metre primary catchment buffers around 20 retail stores.
-- Created 500-metre secondary catchment buffers around 20 retail stores.
-- Transformed geographical coordinates from EPSG:4326 to EPSG:32643 (UTM Zone 43N).
-- Identified GPS points falling inside retail store catchment areas.
-- Calculated customer-to-store distances in metres.
-- Analysed customer proximity across both catchment zones.
-- Generated store-level catchment statistics.
-- Validated the output datasets.
-
-**Validation Results:**
-
-| Metric | Result |
-|---|---:|
-| GPS records processed | 336,000 |
-| Retail stores analysed | 20 |
-| Primary catchment radius | 250 metres |
-| Secondary catchment radius | 500 metres |
-| Primary catchment matches | 89,878 |
-| Secondary catchment matches | 222,543 |
-| Total matching pairs | 312,421 |
-| Store-level summary records | 40 |
-| Missing values | 0 |
-
-**Key Findings:**
-
-- Retail Store 17 recorded the highest primary catchment matches (7,019).
-- Retail Store 19 had the highest number of unique customers in the primary catchment (346).
-- Retail Store 4 recorded the highest secondary catchment matches (15,020).
-- Retail Store 18 and Retail Store 8 each had 404 unique customers in the secondary catchment.
-
-**Output Files:**
-- `src/spatial_analysis/analyze_retail_catchments.py`
-- `data/processed/retail_catchment_details.csv`
-- `data/processed/retail_catchment_summary.csv`
-
-**Technologies Used:** Python, PySpark 4.1.1, Apache Sedona 1.9.1, Pandas, Java 21.
-
-**Note:** Catchment results represent simulated GPS proximity within defined buffer distances. They do not confirm actual physical store visits.
-
-**Status:** Week 2 Day 4 Completed
-
-
-
-## Week 2 – Day 5: Customer Footfall Analysis
-
-### Objective
-Estimate potential customer visits and dwell time near retail stores using GPS mobility observations and Apache Sedona spatial analysis.
-
-### Methodology
-1. Loaded GPS-store spatial join records.
-2. Selected the nearest store for each GPS event.
-3. Applied a 50-metre proximity threshold.
-4. Grouped consecutive observations using customer ID, store ID and 15-minute time intervals.
-5. Identified potential visits using at least two consecutive observations.
-6. Estimated observed dwell time using the number of consecutive observations.
-7. Classified visits into normal-duration (15–120 minutes) and extended-duration (more than 120 minutes) categories.
-8. Generated store-level, hourly and daily footfall summaries.
-
-### Results
-
-| Metric | Result |
-|---|---:|
-| Spatial join records | 223,334 |
-| Unique GPS events | 156,592 |
-| Observations within 50 metres | 43,507 |
-| Potential visits | 7,080 |
-| Unique customers | 1,000 |
-| Unique stores | 20 |
-| Average observed dwell time | 76.84 minutes |
-| Normal-duration visits | 7,015 |
-| Extended-duration visits | 65 |
-
-### Key Findings
-- STORE_019 recorded the highest number of potential visits (602).
-- 11 AM was the busiest potential visit starting hour, with 3,073 visits.
-- 27 November recorded the highest daily potential footfall, with 1,016 visits.
-- 65 potential visits exceeded 120 minutes and were retained for further review.
-
-### Validation
-
-| Output file | Records | Missing values |
-|---|---:|---:|
-| customer_potential_visits.csv | 7,080 | 0 |
-| store_footfall_summary.csv | 20 | 0 |
-| hourly_footfall_summary.csv | 11 | 0 |
-| daily_footfall_summary.csv | 7 | 0 |
-
-All four output files were generated successfully and passed the missing-value validation.
-
-### Output Files
-- `data/processed/customer_potential_visits.csv`
-- `data/processed/store_footfall_summary.csv`
-- `data/processed/hourly_footfall_summary.csv`
-- `data/processed/daily_footfall_summary.csv`
-
-### Limitations
-- GPS proximity does not confirm an actual physical store visit.
-- The 50-metre threshold is an analytical assumption.
-- Dwell time is estimated from 15-minute GPS observations.
-- Extended-duration observations may reflect limitations in synthetic movement data.
-
-### Conclusion
-Customer footfall analysis successfully generated potential visit records and store-level, hourly and daily summaries for 1,000 simulated customers across 20 retail stores.
-
-
-
-
-
-
-
-############## Week 1 – Project Progress###################
-
-Successfully completed the initial data pipeline for GeoPulse.
-
-### Completed Work
-- Generated synthetic GPS data for 1,000 customers across 7 days.
-- Simulated customer movements and retail store visits.
-- Cleaned and validated 336,000 GPS records using Python and Pandas.
-- Created the Snowflake database and required tables.
-- Uploaded and verified 336,000 GPS records and 20 retail store records.
-
-### Technology Used
-Python | Pandas | Snowflake | SQL | Git | GitHub
-
-### Upcoming Work – Week 2
-- PySpark and Apache Sedona setup.
-- Spatial data processing.
-- Spatial joins.
-- Retail catchment area analysis.
-
-**Status:** Week 1 Completed | Week 2 Upcoming
-
-*Note: All GPS data is synthetically generated for this project.*
-## Author
+│       ├── process_spatial_data.py
+│       ├── validate_spatial_data.py
+│       ├── perform_spatial_join.py
+│       ├── analyze_retail_catchments.py
+│       ├── analyze_customer_footfall.py
+│       └── scalability_benchmark.py
+│
+├── .gitignore
+└── README.md
+Generated data files, local virtual environments, credentials and machine-specific files are excluded from version control where configured. The exact contents of generated output directories may vary by run.
+Implementation Results
+Data Loading and Geometry Validation
+Metric	Result
+GPS records generated	336,000
+GPS records loaded into Snowflake	336,000
+Valid Snowflake GEOGRAPHY values	336,000
+Null geographic values	0
+Retail store records loaded	20
+Valid Sedona point geometries	336,000
+Invalid Sedona geometries	0
+
+
+GPS-to-Store Spatial Matching
+Metric	Result
+GPS-to-store matching pairs within 500m	223,334
+Unique GPS events represented in matches	156,592
+Simulated customers	1,000
+Retail stores	20
+
+
+A GPS event may match more than one store if multiple stores are within the search radius. Matching pairs are not confirmed store visits.
+Catchment Analysis
+Catchment radius	Matching GPS-store pairs
+250 metres	89,878
+500 metres	222,543
+
+
+The 500-metre count is cumulative and includes the 250-metre area; it is not an exclusive 250–500 metre ring.
+Potential Footfall Analysis
+Metric	Result
+GPS observations within 50m	43,507
+Potential visit records	7,080
+Average estimated dwell time	76.84 minutes
+Normal-duration potential visits	7,015
+Extended potential visits (>120 minutes)	65
+
+
+Selected findings from the synthetic dataset:
+- STORE_019 recorded 602 potential visits.
+- 11 AM was the busiest potential-visit start hour, with 3,073 records.
+- 27 November had the highest daily potential-visit count, with 1,016 records.
+dbt Validation
+Check	Result
+dbt compile	Successful
+dbt data tests	6 passed
+dbt build tasks	9 passed
+Warnings	0
+Errors	0
+Models	3
+Sources	2
+
+
+Local Spark/Sedona Benchmark
+GPS records	Stores	Spatial matches	Execution time	Processing rate
+250,000	20	76,395	4.87 s	51,301.99 records/s
+1,000,000	20	305,980	3.98 s	251,155.89 records/s
+
+
+The benchmark ran using local Spark execution (local[2]) and synthetic planar coordinates. It is a local processing experiment, not a production distributed-cluster performance claim.
+Environment and Setup
+The following steps describe the development setup. Install compatible versions of Java, Python and the required Python packages for your environment. The tested versions are listed in the Technology Stack section.
+1. Clone the repository
+git clone https://github.com/pavanhm01/GeoPulse-Retail-Mobility-Analytics.git
+cd GeoPulse-Retail-Mobility-Analytics
+2. Create and activate a Python environment
+Windows Command Prompt:
+py -3.11 -m venv .venv311
+.venv311\Scripts\activate
+Install the packages required by the scripts. Use a project dependency file if one is provided in the repository; otherwise install the compatible dependencies used by the relevant workflow.
+3. Configure Java and Spark
+Install JDK 21 and confirm Java is available:
+java -version
+For the Spark workflow, configure the Spark Python worker and driver to use the same Python 3.11 environment. In the Windows Command Prompt session where Spark is run, set the appropriate paths for your machine:
+set PYSPARK_PYTHON=C:\path\to\GeoPulse-Retail-Mobility-Analytics\.venv311\Scripts\python.exe
+set PYSPARK_DRIVER_PYTHON=C:\path\to\GeoPulse-Retail-Mobility-Analytics\.venv311\Scripts\python.exe
+Replace the example paths with the actual environment path on your computer.
+4. Configure Snowflake access
+Configure Snowflake connection details and authentication locally for the database loader. The dbt profile is normally stored in the user's local dbt configuration directory.
+
+Required Snowflake objects for the current implementation:
+- Database: GEOPULSE_DB
+- Schema: RETAIL_ANALYTICS
+- GPS table: GPS_MOBILITY
+- Store table: RETAIL_STORES
+Security: Never commit passwords, OAuth tokens, private keys, .env files or other secrets. Do not paste credentials into the README or source code.
+5. Configure dbt
+Ensure the local dbt profile contains the correct Snowflake connection settings. Then verify the connection:
+dbt debug --project-dir geopulse_dbt
+Running the Project
+Run commands from the repository root after activating the correct environment and configuring the relevant dependencies and connections.
+Data generation
+python src/data_generation/generate_gps_data.py
+Data cleaning
+python src/preprocessing/clean_gps_data.py
+Snowflake loading
+python src/database/load_data_to_snowflake.py
+Caution: Review the loader's target database, schema and table behaviour before running it. The implemented loading workflow can truncate and reload target tables.
+
+Spatial processing and analysis
+python src/spatial_analysis/process_spatial_data.py
+python src/spatial_analysis/validate_spatial_data.py
+python src/spatial_analysis/perform_spatial_join.py
+python src/spatial_analysis/analyze_retail_catchments.py
+python src/spatial_analysis/analyze_customer_footfall.py
+Scalability benchmark
+python src/spatial_analysis/scalability_benchmark.py
+The benchmark is separate from the real-coordinate GPS analysis and uses synthetic planar coordinates for its processing test.
+dbt commands
+dbt debug --project-dir geopulse_dbt
+dbt compile --project-dir geopulse_dbt
+dbt test --project-dir geopulse_dbt
+dbt build --project-dir geopulse_dbt
+Run the commands in the environment where dbt and its Snowflake adapter are installed.
+dbt Models and Tests
+The dbt project currently contains three principal models:
+Model	Purpose
+stg_gps_mobility	Selects and filters GPS records and normalizes the GPS timestamp
+stg_retail_stores	Selects valid store attributes and constructs store geography points
+store_hourly_visitors	Matches GPS and store points within 500 metres and aggregates distinct customers by store, date and hour
+
+
+The staging models use the Snowflake source tables GPS_MOBILITY and RETAIL_STORES.
+
+The configured tests check non-null and uniqueness conditions for important identifiers and timestamps.
+Documentation
+The docs/ directory contains the detailed project documentation:
+Document	Description
+WEEK_1_REPORT.md	Synthetic data generation, preprocessing and Snowflake loading
+WEEK_2_REPORT.md	Spark/Sedona spatial analysis, catchments, footfall, dbt and benchmarking
+SYSTEM_ARCHITECTURE.md	System components and end-to-end data flow
+DATA_DICTIONARY.md	Source data fields and analytical output definitions
+RESULTS_AND_ANALYSIS.md	Consolidated implementation results and interpretation
+
+
+Limitations
+- The datasets are synthetic and do not represent real customer movements.
+- Simulated trajectories are simplified and are not actual road-network routes.
+- GPS proximity to a store does not prove entry into the store or a purchase.
+- The 50m, 250m and 500m distance thresholds are analytical assumptions.
+- Dwell time is inferred from 15-minute observations and is approximate.
+- A GPS observation may match multiple stores within the selected radius.
+- Store-hour distinct visitor counts can count the same customer in different hours or stores.
+- The 500m catchment count includes the 250m area.
+- The benchmark uses local Spark execution and synthetic planar coordinates; it does not demonstrate production-cluster capacity.
+- The current dbt mart calculates 500m proximity directly from Snowflake geography points. The Sedona catchment outputs are produced by a separate spatial-analysis workflow.
+Future Enhancements
+The following items are potential next phases and are not claimed as completed in the current implementation:
+- Retail cannibalization analysis between stores.
+- Interactive geospatial visualization using React and Kepler.gl.
+- H3-based spatial aggregation and animated footfall visualization.
+- Scheduled daily processing and reporting with Apache Airflow.
+- Additional performance testing on a distributed Spark environment.
+- Evaluation with appropriately governed real-world or externally validated datasets, if available and authorized.
+Project Status
+Completed implementation: Week 1 data generation, preprocessing and Snowflake loading; Week 2 spatial processing, catchment and potential-footfall analysis, Snowflake/dbt transformations, and a local one-million-record Spark/Sedona benchmark.
+
+Further visualization, orchestration and advanced retail analytics are future enhancements unless separately implemented and validated.
+Acknowledgement
 Developed as part of the Infotact Solutions Data Analytics Internship.
+
+Project: GeoPulse – Hyper-Local Retail Mobility Analytics
