@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_gps_mobility
+    description: "Cleaned GPS mobility records from Snowflake."
+    columns:
+      - name: EVENT_ID
+        tests:
+          - not_null
+          - unique
+
+      - name: CUSTOMER_ID
+        tests:
+          - not_null
+
+      - name: GPS_TIMESTAMP
+        tests:
+          - not_null
+
+  - name: stg_retail_stores
+    description: "Retail store location and category information."
+    columns:
+      - name: STORE_ID
+        tests:
+          - not_null
+          - unique

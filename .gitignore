@@ -226,3 +226,46 @@ data/
 
 # Temporary backup files
 *_backup.py
+# Python environments
+.venv/
+.venv311/
+venv/
+
+# dbt generated files
+geopulse_dbt/target/
+geopulse_dbt/logs/
+geopulse_dbt/dbt_packages/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Sensitive configuration
+.env
+.venv/
+.venv311/
+venv/
+.env
+__pycache__/
+*.pyc
+
+# dbt generated files
+geopulse_dbt/target/
+geopulse_dbt/logs/
+geopulse_dbt/dbt_packages/
+# Python environments
+.venv/
+.venv311/
+venv/
+
+# Environment variables
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# dbt generated files
+geopulse_dbt/target/
+geopulse_dbt/logs/
+geopulse_dbt/dbt_packages/

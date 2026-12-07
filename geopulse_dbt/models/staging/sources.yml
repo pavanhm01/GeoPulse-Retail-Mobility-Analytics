@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: geopulse
+    database: GEOPULSE_DB
+    schema: RETAIL_ANALYTICS
+
+    tables:
+      - name: GPS_MOBILITY
+
+      - name: RETAIL_STORES

@@ -7,24 +7,38 @@ from snowflake.connector.pandas_tools import write_pandas
 from dotenv import load_dotenv
 
 
-# ==========================================
-# GEOPULSE - SNOWFLAKE DATA LOADING
-# ==========================================
+# ============================================================
+# GEOPULSE - SNOWFLAKE DATA LOADING PIPELINE
+# ============================================================
 
-# Load environment configuration
 load_dotenv()
 
-# Project directory
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 
-# Dataset paths
-GPS_FILE = PROJECT_DIR / "data" / "processed" / "cleaned_gps_mobility.csv"
-STORES_FILE = PROJECT_DIR / "data" / "raw" / "stores.csv"
+GPS_FILE = (
+    PROJECT_DIR
+    / "data"
+    / "processed"
+    / "cleaned_gps_mobility.csv"
+)
+
+STORES_FILE = (
+    PROJECT_DIR
+    / "data"
+    / "raw"
+    / "stores.csv"
+)
+
+DATABASE = "GEOPULSE_DB"
+SCHEMA = "RETAIL_ANALYTICS"
+
+GPS_TABLE = f"{DATABASE}.{SCHEMA}.GPS_MOBILITY"
+STORES_TABLE = f"{DATABASE}.{SCHEMA}.RETAIL_STORES"
 
 
-# ==========================================
+# ============================================================
 # 1. CONNECT TO SNOWFLAKE
-# ==========================================
+# ============================================================
 
 def connect_to_snowflake():
 
@@ -45,9 +59,9 @@ def connect_to_snowflake():
     return connection
 
 
-# ==========================================
+# ============================================================
 # 2. LOAD DATASETS
-# ==========================================
+# ============================================================
 
 def load_datasets():
 
@@ -56,57 +70,99 @@ def load_datasets():
 
     try:
 
-        # ----------------------------------
+        # ----------------------------------------------------
         # Read datasets
-        # ----------------------------------
+        # ----------------------------------------------------
 
         print("\nReading project datasets...")
 
         if not GPS_FILE.exists():
-            raise FileNotFoundError(f"GPS dataset not found: {GPS_FILE}")
+            raise FileNotFoundError(
+                f"GPS dataset not found: {GPS_FILE}"
+            )
 
         if not STORES_FILE.exists():
-            raise FileNotFoundError(f"Stores dataset not found: {STORES_FILE}")
+            raise FileNotFoundError(
+                f"Stores dataset not found: {STORES_FILE}"
+            )
 
         gps_df = pd.read_csv(GPS_FILE)
 
         stores_df = pd.read_csv(STORES_FILE)
 
         gps_df["timestamp"] = pd.to_datetime(
-            gps_df["timestamp"],
-            errors="raise"
-        )
+    gps_df["timestamp"],
+    errors="raise"
+).dt.strftime("%Y-%m-%d %H:%M:%S")
+        
+
+        required_gps_columns = {
+            "event_id",
+            "customer_id",
+            "timestamp",
+            "latitude",
+            "longitude",
+            "accuracy_m"
+        }
+
+        if not required_gps_columns.issubset(gps_df.columns):
+            raise ValueError(
+                "GPS dataset is missing required columns."
+            )
+
+        if gps_df[
+            ["latitude", "longitude"]
+        ].isnull().any().any():
+
+            raise ValueError(
+                "GPS dataset contains missing coordinates."
+            )
+
+        if not gps_df["latitude"].between(-90, 90).all():
+            raise ValueError("Invalid latitude values detected.")
+
+        if not gps_df["longitude"].between(-180, 180).all():
+            raise ValueError("Invalid longitude values detected.")
 
         print("GPS records:", len(gps_df))
         print("Retail stores:", len(stores_df))
 
-        # ----------------------------------
+        # ----------------------------------------------------
         # Connect to Snowflake
-        # ----------------------------------
+        # ----------------------------------------------------
 
         connection = connect_to_snowflake()
 
         cursor = connection.cursor()
 
-        # ----------------------------------
+        # ----------------------------------------------------
+        # Ensure GEOGRAPHY column exists
+        # ----------------------------------------------------
+
+        print("\nChecking Snowflake GEOGRAPHY column...")
+
+        cursor.execute(f"""
+            ALTER TABLE {GPS_TABLE}
+            ADD COLUMN IF NOT EXISTS LOCATION GEOGRAPHY
+        """)
+
+        print("GEOGRAPHY column verified.")
+
+        # ----------------------------------------------------
         # Clear existing table records
-        # ----------------------------------
+        # ----------------------------------------------------
 
         print("\nPreparing Snowflake tables...")
 
-        cursor.execute(
-            "TRUNCATE TABLE GEOPULSE_DB.RETAIL_ANALYTICS.GPS_MOBILITY"
-        )
+        cursor.execute(f"TRUNCATE TABLE {GPS_TABLE}")
 
-        cursor.execute(
-            "TRUNCATE TABLE GEOPULSE_DB.RETAIL_ANALYTICS.RETAIL_STORES"
-        )
+        cursor.execute(f"TRUNCATE TABLE {STORES_TABLE}")
 
         print("Existing table records cleared.")
 
-        # ----------------------------------
+        # ----------------------------------------------------
         # Upload GPS mobility dataset
-        # ----------------------------------
+        # ----------------------------------------------------
 
         print("\nUploading GPS mobility data...")
 
@@ -114,8 +170,8 @@ def load_datasets():
             conn=connection,
             df=gps_df,
             table_name="GPS_MOBILITY",
-            database="GEOPULSE_DB",
-            schema="RETAIL_ANALYTICS",
+            database=DATABASE,
+            schema=SCHEMA,
             chunk_size=5000,
             parallel=1,
             compression="snappy",
@@ -133,9 +189,30 @@ def load_datasets():
         if not gps_success:
             raise RuntimeError("GPS dataset upload failed.")
 
-        # ----------------------------------
+        if gps_rows != len(gps_df):
+            raise RuntimeError(
+                "Uploaded GPS row count does not match."
+            )
+
+        # ----------------------------------------------------
+        # Populate native GEOGRAPHY column
+        # ----------------------------------------------------
+
+        print("\nGenerating Snowflake GEOGRAPHY points...")
+
+        cursor.execute(f"""
+            UPDATE {GPS_TABLE}
+            SET LOCATION = ST_MAKEPOINT(LONGITUDE, LATITUDE)
+            WHERE LOCATION IS NULL
+        """)
+
+        geography_update = cursor.fetchone()
+
+        print("GEOGRAPHY update completed.")
+
+        # ----------------------------------------------------
         # Upload retail stores dataset
-        # ----------------------------------
+        # ----------------------------------------------------
 
         print("\nUploading retail stores data...")
 
@@ -143,8 +220,8 @@ def load_datasets():
             conn=connection,
             df=stores_df,
             table_name="RETAIL_STORES",
-            database="GEOPULSE_DB",
-            schema="RETAIL_ANALYTICS",
+            database=DATABASE,
+            schema=SCHEMA,
             chunk_size=5000,
             parallel=1,
             compression="snappy",
@@ -153,52 +230,112 @@ def load_datasets():
             quote_identifiers=False
         )
 
-        stores_success, stores_chunks, stores_rows, stores_output = stores_result
+        stores_success, stores_chunks, stores_rows, stores_output = (
+            stores_result
+        )
 
         print("\nStores upload successful:", stores_success)
         print("Store chunks uploaded:", stores_chunks)
         print("Store rows uploaded:", stores_rows)
 
         if not stores_success:
-            raise RuntimeError("Retail stores dataset upload failed.")
+            raise RuntimeError(
+                "Retail stores dataset upload failed."
+            )
 
-        # ----------------------------------
-        # Verify uploaded records
-        # ----------------------------------
+        if stores_rows != len(stores_df):
+            raise RuntimeError(
+                "Uploaded store row count does not match."
+            )
 
-        print("\nVerifying Snowflake records...")
+        # ----------------------------------------------------
+        # Verify GPS records and GEOGRAPHY values
+        # ----------------------------------------------------
 
-        cursor.execute(
-            "SELECT COUNT(*) FROM GEOPULSE_DB.RETAIL_ANALYTICS.GPS_MOBILITY"
-        )
+        print("\nVerifying Snowflake GPS records...")
 
-        gps_count = cursor.fetchone()[0]
+        cursor.execute(f"""
+            SELECT
+                COUNT(*) AS TOTAL_RECORDS,
+                COUNT(LOCATION) AS GEOGRAPHY_RECORDS,
+                COUNT_IF(ST_ISVALID(LOCATION))
+                    AS VALID_GEOGRAPHIES,
+                COUNT_IF(LOCATION IS NULL)
+                    AS NULL_GEOGRAPHIES
+            FROM {GPS_TABLE}
+        """)
 
-        cursor.execute(
-            "SELECT COUNT(*) FROM GEOPULSE_DB.RETAIL_ANALYTICS.RETAIL_STORES"
-        )
+        gps_validation = cursor.fetchone()
+
+        gps_count = gps_validation[0]
+        geography_count = gps_validation[1]
+        valid_geographies = gps_validation[2]
+        null_geographies = gps_validation[3]
+
+        # ----------------------------------------------------
+        # Verify retail store records
+        # ----------------------------------------------------
+
+        cursor.execute(f"""
+            SELECT COUNT(*)
+            FROM {STORES_TABLE}
+        """)
 
         stores_count = cursor.fetchone()[0]
 
-        # ----------------------------------
+        # ----------------------------------------------------
         # Final report
-        # ----------------------------------
+        # ----------------------------------------------------
 
-        print("\n========== FINAL REPORT ==========")
+        print("\n" + "=" * 55)
+        print("GEOPULSE SNOWFLAKE FINAL REPORT")
+        print("=" * 55)
 
+        print("\nGPS DATA")
         print("Expected GPS records:", len(gps_df))
-        print("GPS records in Snowflake:", gps_count)
+        print("Uploaded GPS records:", gps_count)
 
-        print("Expected retail stores:", len(stores_df))
-        print("Retail stores in Snowflake:", stores_count)
+        print("\nGEOGRAPHY VALIDATION")
+        print("GEOGRAPHY records:", geography_count)
+        print("Valid geometries:", valid_geographies)
+        print("NULL geometries:", null_geographies)
+
+        print("\nRETAIL STORE DATA")
+        print("Expected stores:", len(stores_df))
+        print("Uploaded stores:", stores_count)
+
+        # ----------------------------------------------------
+        # Final validation checks
+        # ----------------------------------------------------
 
         if gps_count != len(gps_df):
-            raise RuntimeError("GPS record count does not match.")
+            raise RuntimeError(
+                "GPS record count verification failed."
+            )
+
+        if geography_count != gps_count:
+            raise RuntimeError(
+                "GEOGRAPHY record count verification failed."
+            )
+
+        if valid_geographies != gps_count:
+            raise RuntimeError(
+                "GEOGRAPHY validity verification failed."
+            )
+
+        if null_geographies != 0:
+            raise RuntimeError(
+                "NULL GEOGRAPHY values detected."
+            )
 
         if stores_count != len(stores_df):
-            raise RuntimeError("Store record count does not match.")
+            raise RuntimeError(
+                "Store record count verification failed."
+            )
 
-        print("\nGeoPulse data loading completed successfully!")
+        print("\nALL DATA VALIDATION CHECKS PASSED!")
+
+        print("\nGeoPulse Snowflake pipeline completed successfully!")
 
     except Exception as error:
 
@@ -217,14 +354,14 @@ def load_datasets():
             print("\nSnowflake connection closed.")
 
 
-# ==========================================
+# ============================================================
 # 3. MAIN PROGRAM
-# ==========================================
+# ============================================================
 
 if __name__ == "__main__":
 
-    print("====================================")
+    print("=" * 55)
     print("GEOPULSE DATA LOADING STARTED")
-    print("====================================")
+    print("=" * 55)
 
     load_datasets()
