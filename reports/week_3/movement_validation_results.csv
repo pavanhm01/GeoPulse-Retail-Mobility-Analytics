@@ -1,0 +1,11 @@
+validation_metric,result
+source_records,7080
+unique_customers,1000
+unique_stores,20
+missing_required_values,0
+duplicate_visit_records,0
+invalid_time_ranges,0
+movement_transitions,4832
+negative_time_gaps,0
+zero_time_gaps,0
+store_pairs_analyzed,190
