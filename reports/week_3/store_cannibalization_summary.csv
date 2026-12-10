@@ -1,0 +1,4 @@
+risk_category,store_pairs,average_risk_score,total_shared_customer_counts
+High,8,45.52,1107
+Low,159,4.51,2747
+Medium,23,33.0,2192
