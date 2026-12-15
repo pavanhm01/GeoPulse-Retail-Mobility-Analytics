@@ -1,0 +1,48 @@
+
+version: 2
+
+models:
+  - name: stg_gps_mobility
+    description: "Cleaned and validated customer GPS mobility events."
+    columns:
+      - name: EVENT_ID
+        description: "Unique GPS event identifier."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: CUSTOMER_ID
+        data_tests:
+          - not_null
+
+      - name: EVENT_TIMESTAMP
+        data_tests:
+          - not_null
+
+      - name: LATITUDE
+        data_tests:
+          - not_null
+
+      - name: LONGITUDE
+        data_tests:
+          - not_null
+
+  - name: stg_retail_stores
+    description: "Cleaned and validated retail store locations."
+    columns:
+      - name: STORE_ID
+        data_tests:
+          - not_null
+          - unique
+
+      - name: STORE_NAME
+        data_tests:
+          - not_null
+
+      - name: LATITUDE
+        data_tests:
+          - not_null
+
+      - name: LONGITUDE
+        data_tests:
+          - not_null

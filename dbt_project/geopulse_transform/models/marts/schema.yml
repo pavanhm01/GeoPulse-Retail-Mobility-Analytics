@@ -1,0 +1,39 @@
+
+version: 2
+
+models:
+  - name: customer_mobility_summary
+    description: "Customer-level GPS movement analytics summary."
+
+    columns:
+      - name: CUSTOMER_ID
+        data_tests:
+          - not_null
+          - unique
+
+      - name: TOTAL_GPS_EVENTS
+        data_tests:
+          - not_null
+
+      - name: UNIQUE_LOCATIONS_VISITED
+        data_tests:
+          - not_null
+
+      - name: FIRST_ACTIVITY
+        data_tests:
+          - not_null
+
+      - name: LAST_ACTIVITY
+        data_tests:
+          - not_null
+  - name: store_category_summary
+    description: "Summary of retail stores grouped by category."
+    columns:
+      - name: STORE_CATEGORY
+        data_tests:
+          - not_null
+          - unique
+
+      - name: TOTAL_STORES
+        data_tests:
+          - not_null

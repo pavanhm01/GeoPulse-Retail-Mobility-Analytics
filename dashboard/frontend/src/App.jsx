@@ -775,12 +775,47 @@ function GeospatialMap() {
 
 export default function App() {
   const [data, setData] = useState(null);
+  const [snowflakeData, setSnowflakeData] = useState({
+    customers: [],
+    storeCategories: []
+  });
+  const [snowflakeStatus, setSnowflakeStatus] = useState("Connecting");
+  const [snowflakeError, setSnowflakeError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [page, setPage] = useState("Overview");
   const [riskFilter, setRiskFilter] = useState("All");
   const [search, setSearch] = useState("");
+
+  async function loadSnowflakeData() {
+    setSnowflakeStatus("Connecting");
+    setSnowflakeError("");
+
+    try {
+      const [customersResponse, categoriesResponse] = await Promise.all([
+        fetch("http://127.0.0.1:8000/api/customers"),
+        fetch("http://127.0.0.1:8000/api/store-categories")
+      ]);
+
+      if (!customersResponse.ok || !categoriesResponse.ok) {
+        throw new Error("The FastAPI server returned an unsuccessful response.");
+      }
+
+      const [customers, storeCategories] = await Promise.all([
+        customersResponse.json(),
+        categoriesResponse.json()
+      ]);
+
+      setSnowflakeData({ customers, storeCategories });
+      setSnowflakeStatus("Connected");
+    } catch (apiError) {
+      setSnowflakeStatus("Unavailable");
+      setSnowflakeError(
+        apiError.message || "Could not load Snowflake data from the API."
+      );
+    }
+  }
 
   async function loadData() {
     setLoading(true);
@@ -813,6 +848,7 @@ export default function App() {
 
   useEffect(() => {
     loadData();
+    loadSnowflakeData();
   }, []);
 
   // ------------------------------------------------
@@ -1017,7 +1053,10 @@ export default function App() {
 
             <button
               className="icon-button"
-              onClick={loadData}
+              onClick={() => {
+                loadData();
+                loadSnowflakeData();
+              }}
               title="Refresh data"
             >
               <RefreshCw size={18} />
@@ -1286,6 +1325,57 @@ export default function App() {
                 title="Store Intelligence"
                 subtitle="Compare customer overlap and movement between retail locations."
               />
+
+              <div className="panel">
+                <div className="panel-heading">
+                  <h3>Snowflake dbt Store Category Summary</h3>
+                  <p>
+                    Live data served by FastAPI from the STORE_CATEGORY_SUMMARY
+                    dbt mart in Snowflake.
+                  </p>
+                </div>
+
+                <div className="info-strip">
+                  <Activity size={18} />
+                  Snowflake API status:
+                  <strong>{snowflakeStatus}</strong>
+                  <span style={{ marginLeft: "auto" }}>
+                    Customer records: <strong>{fmt(snowflakeData.customers.length)}</strong>
+                  </span>
+                </div>
+
+                {snowflakeError && (
+                  <p className="muted">
+                    API unavailable: {snowflakeError}. Start the backend server
+                    to load the Snowflake summary.
+                  </p>
+                )}
+
+                {snowflakeData.storeCategories.length > 0 ? (
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Store category</th>
+                          <th>Total stores</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {snowflakeData.storeCategories.map((row) => (
+                          <tr key={row.STORE_CATEGORY}>
+                            <td>{row.STORE_CATEGORY}</td>
+                            <td>{fmt(row.TOTAL_STORES)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  !snowflakeError && (
+                    <p className="muted">Loading Snowflake store category data...</p>
+                  )
+                )}
+              </div>
 
               <div className="panel">
                 <h3>Top Store Overlap Pairs</h3>
