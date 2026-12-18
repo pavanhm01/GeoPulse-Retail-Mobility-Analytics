@@ -18,6 +18,7 @@ import MapView from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import "./App.css";
+import SpatialAnalytics from "./SpatialAnalytics.jsx";
 
 // --------------------------------------------------
 // CONFIGURATION
@@ -1612,7 +1613,7 @@ export default function App() {
           {/* GEOSPATIAL MAP */}
 
           {page === "Geospatial Map" && (
-            <GeospatialMap />
+            <SpatialAnalytics />
           )}
 
           <footer>
